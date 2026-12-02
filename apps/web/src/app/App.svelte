@@ -1,4 +1,8 @@
 <script lang="ts">
+  import { selectMenu } from '../lib/actions/selectMenu';
+  import Notice from '../lib/components/Notice.svelte';
+  import Notifications from '../lib/components/Notifications.svelte';
+  import { notify, notifications } from '../lib/notifications';
   import { onMount } from 'svelte';
   import type { Area, Dashboard, Issue, Schedule, Settings, User } from '@jalrakshak/contracts';
   import { api, hasSession, setToken, ApiError } from '../lib/api/client';
@@ -18,7 +22,7 @@
   import AuditPage from '../pages/admin/AuditPage.svelte';
   import SettingsPage from '../pages/admin/SettingsPage.svelte';
 
-  let user: User | null = null; let initializing = true; let refreshing = false; let error = ''; let message = '';
+  let user: User | null = null; let initializing = true; let refreshing = false; let error = '';
   let path = window.location.hash.slice(1) || '/login';
   let areas: Area[] = []; let selectedArea = ''; let issues: Issue[] = []; let schedules: Schedule[] = [];
   let settings: Settings = { communityName: 'JalRakshak', supportEmail: '', allowRegistration: true };
@@ -62,15 +66,15 @@
     finally { if (requestId === generation) refreshing = false; }
   }
   async function refreshCurrentPage() { await refresh(); viewRevision++; }
-  async function login(account: User) { user = account; selectedArea = ''; message = ''; dataReady = false; navigate(landing(account)); await refresh(); }
+  async function login(account: User) { user = account; selectedArea = ''; dataReady = false; navigate(landing(account)); await refresh(); }
   async function logout() {
     try { await api.logout(); clearSession(); } catch (e) { error = errorMessage(e); }
   }
-  function clearSession() { generation++; setToken(null); user = null; issues = []; schedules = []; selectedArea = ''; dataReady = false; refreshing = false; navigate('/login'); }
+  function clearSession() { generation++; notifications.set([]); setToken(null); user = null; issues = []; schedules = []; selectedArea = ''; dataReady = false; refreshing = false; navigate('/login'); }
   function expired() { clearSession(); error = 'Your session has expired. Please sign in again.'; }
-  async function reported(id: string, reference: string) { message = `${reference} submitted. Your report is awaiting review.`; navigate(`/resident/issues/${id}`); await refresh(); }
+  async function reported(id: string, reference: string) { notify('Report submitted', `${reference} is awaiting operator review.`); navigate(`/resident/issues/${id}`); await refresh(); }
   onMount(() => {
-    const hashChange = () => { path = window.location.hash.slice(1) || '/login'; message = ''; window.scrollTo(0, 0); };
+    const hashChange = () => { path = window.location.hash.slice(1) || '/login'; window.scrollTo(0, 0); };
     window.addEventListener('hashchange', hashChange); window.addEventListener('session-expired', expired);
     (async () => {
       try {
@@ -87,21 +91,22 @@
   });
 </script>
 
+<Notifications />
 <svelte:head><title>{user ? `${title} · ` : ''}JalRakshak</title></svelte:head>
 {#if initializing}<main class="startup"><div class="startup-card"><span class="brand"><span class="brand-mark"><Icon name="drop" size={23} /></span>JalRakshak</span><Skeleton variant="auth" label="Loading your session" /></div></main>
 {:else if !user}
-  {#if error}<div class="connection-banner" role="alert">{error}<button class="text-button" on:click={() => window.location.reload()}>Retry connection</button></div>{/if}
+  {#if error}<div class="connection-feedback"><Notice title="Connection unavailable" onclose={() => error = ''}>{error}<button type="button" class="text-button" on:click={() => window.location.reload()}>Retry connection</button></Notice></div>{/if}
   <AuthPage onlogin={login} registrationAllowed={settings.allowRegistration} />
 {:else}
   <a class="skip-link" href="#main-content" on:click|preventDefault={() => { document.getElementById('main-content')?.focus(); document.getElementById('main-content')?.scrollIntoView(); }}>Skip to content</a>
   <div class="app-layout">
-    <aside class="sidebar"><a class="brand" href={`#${landing(user)}`}><span class="brand-mark"><Icon name="drop" size={22} /></span>JalRakshak</a><div class="workspace-label"><span class="capitalize">{user.role}</span></div>
+    <aside class="sidebar"><a class="brand" href={`#${landing(user)}`}><span class="brand-mark"><Icon name="drop" size={22} /></span>JalRakshak</a>
       <nav aria-label="Main navigation">{#each nav[user.role] as item}<a href={`#/${user.role}/${item.id}`} class:active={activeNav === item.id} aria-current={activeNav === item.id ? 'page' : undefined}><Icon name={item.icon} size={18} /><span>{item.label}</span></a>{/each}</nav>
       <div class="sidebar-bottom"><div class="account"><span class="avatar">{user.name.split(' ').slice(0, 2).map(n => n[0]).join('')}</span><div><strong>{user.name}</strong><span class="capitalize">{user.role}</span></div><button class="icon-button" aria-label="Sign out" title="Sign out" on:click={logout}><Icon name="logout" size={18} /></button></div></div>
     <button class="icon-button mobile-signout" aria-label="Sign out" on:click={logout}><Icon name="logout" size={18} /></button></aside>
     <div class="main-shell">
-      <main id="main-content" tabindex="-1" class="main-content"><div class="page-heading"><div><h1>{title}</h1><p>{detailId ? 'Resident report and repair timeline.' : isUserForm ? 'Account details and permissions.' : descriptions[page]}</p></div><div class="page-actions">{#if showAreaFilter}<label class="area-select"><Icon name="pin" size={16} /><span class="sr-only">Filter by area</span><select bind:value={selectedArea} on:change={refresh}><option value="">{user.role === 'operator' ? 'Assigned areas' : 'All areas'}</option>{#each allowedAreas as area}<option value={area.id}>{area.name}</option>{/each}</select></label>{/if}{#if page !== 'report' && page !== 'settings' && !isUserForm}<button class="button secondary refresh-button" disabled={refreshing} on:click={refreshCurrentPage}><Icon name="refresh" size={16} /><span>{refreshing ? 'Updating…' : 'Refresh'}</span></button>{/if}{#if user.role === 'resident' && page === 'home'}<a class="button primary" href="#/resident/report"><Icon name="plus" size={16} />Report issue</a>{/if}</div></div>
-      {#if error}<div class="error-box mb-5" role="alert">{error}</div>{/if}{#if message}<div class="success-box mb-5" role="status">{message}<button class="icon-button" aria-label="Dismiss notification" on:click={() => message = ''}><Icon name="close" size={16} /></button></div>{/if}
+      <main id="main-content" tabindex="-1" class="main-content"><div class="page-heading"><div><h1>{title}</h1><p>{detailId ? 'Resident report and repair timeline.' : isUserForm ? 'Account details and permissions.' : descriptions[page]}</p></div><div class="page-actions">{#if showAreaFilter}<label class="area-select"><Icon name="pin" size={16} /><span class="sr-only">Filter by area</span><select use:selectMenu={selectedArea} bind:value={selectedArea} on:change={refresh}><option value="">{user.role === 'operator' ? 'Assigned areas' : 'All areas'}</option>{#each allowedAreas as area}<option value={area.id}>{area.name}</option>{/each}</select></label>{/if}{#if page !== 'report' && page !== 'settings' && !isUserForm}<button class="button secondary refresh-button" disabled={refreshing} on:click={refreshCurrentPage}><Icon name="refresh" size={16} /><span>{refreshing ? 'Updating…' : 'Refresh'}</span></button>{/if}{#if user.role === 'resident' && page === 'home'}<a class="button primary" href="#/resident/report"><Icon name="plus" size={16} />Report issue</a>{/if}</div></div>
+      {#if error}<Notice onclose={() => error = ''}>{error}</Notice>{/if}
       {#if !validPage}<section class="panel empty-state"><h2>Page not found</h2><a class="text-button" href={`#${landing(user)}`}>Return to your dashboard</a></section>
       {:else if refreshing && (!dataReady || showAreaFilter)}<Skeleton variant={['home', 'overview', 'stats'].includes(page) ? 'overview' : page === 'report' || isUserForm ? 'form' : 'table'} label="Loading page data" />
       {:else if ['home', 'overview', 'stats'].includes(page)}<OverviewPage {dashboard} {issues} {schedules} {user} statsOnly={page === 'stats'} />

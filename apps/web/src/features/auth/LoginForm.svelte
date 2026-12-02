@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Notice from '../../lib/components/Notice.svelte';
   import type { User } from '@jalrakshak/contracts';
   import { api, setToken } from '../../lib/api/client';
   import { errorMessage } from '../../lib/format';
@@ -19,7 +20,7 @@
   }
 </script>
 <form on:submit|preventDefault={submit} class="form-stack">
-  {#if error}<div class="error-box" role="alert">{error}</div>{/if}
+  {#if error}<Notice onclose={() => error = ''}>{error}</Notice>{/if}
   <label>Email address<input type="email" bind:value={email} autocomplete="username" required placeholder="you@example.com" maxlength="254" /></label>
   <div class="password-field"><label for="login-password">Password</label><div class="password-input"><input id="login-password" type={showPassword ? 'text' : 'password'} bind:value={password} autocomplete="current-password" required maxlength="128" placeholder="Enter your password" /><button type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword} on:click={() => showPassword = !showPassword}>{showPassword ? 'Hide' : 'Show'}</button></div></div>
   <button class="button primary full" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>

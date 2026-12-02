@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Notice from '../lib/components/Notice.svelte';
   import { registerSchema, type User } from '@jalrakshak/contracts';
   import { api } from '../lib/api/client';
   import { errorMessage } from '../lib/format';
@@ -34,9 +35,9 @@
     </svg>
   </section>
   <section class="auth-main"><div class="auth-card"><h2>{register ? 'Create an account' : 'Welcome back'}</h2><p class="auth-description">{register ? 'Get started with your resident account.' : 'Sign in to your community dashboard.'}</p>
-    {#if message}<div class="success-box mb-4" role="status">{message}</div>{/if}
+    {#if message}<Notice kind="success" onclose={() => message = ''}>{message}</Notice>{/if}
     {#if register}<form class="form-stack" on:submit|preventDefault={submit}>
-      {#if error}<div class="error-box" role="alert">{error}</div>{/if}
+      {#if error}<Notice onclose={() => error = ''}>{error}</Notice>{/if}
       <label>Full name<input bind:value={name} autocomplete="name" required minlength="2" maxlength="100" /></label>
       <label>Email address<input type="email" bind:value={email} autocomplete="email" required maxlength="254" /></label>
       <label>Password<input type="password" bind:value={password} autocomplete="new-password" required minlength="10" maxlength="128" /><span class="helper">At least 10 characters.</span></label>

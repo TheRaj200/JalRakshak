@@ -33,7 +33,7 @@ The existing local environment is initialized with synthetic demo data. Seed dat
 | Operator | operator@jalrakshak.demo | JalDemo@2026 |
 | Admin | admin@jalrakshak.demo | JalDemo@2026 |
 
-The login screen's local demo buttons fill these credentials. There is also a second resident, `meera@jalrakshak.demo`, for access-isolation tests. Demo credentials are intentionally public and must never be used for real accounts.
+The login screen's demo buttons sign in with these credentials in one click when `VITE_DEMO_MODE=true`. This is a frontend build setting: changing it on Render requires a new frontend build. It does not create accounts in the connected database. There is also a second resident, `meera@jalrakshak.demo`, for access-isolation tests. Demo credentials are intentionally public and must never be used for real accounts.
 
 ## Pages
 

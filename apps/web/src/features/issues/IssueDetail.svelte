@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { notify } from '../../lib/notifications';
+  import { selectMenu } from '../../lib/actions/selectMenu';
+  import Notice from '../../lib/components/Notice.svelte';
   import Skeleton from '../../lib/components/Skeleton.svelte';
   import { onMount } from 'svelte';
   import { statusLabels, typeLabels, type IssueDetail, type IssueStatus, type User } from '@jalrakshak/contracts';
@@ -23,12 +26,12 @@
   async function update() {
     if (!nextStep || busy) return;
     busy = true; error = '';
-    try { await api.updateIssue(id, { status: nextStep, note, ...(nextStep === 'assigned' ? { assigneeId } : {}) }); note = ''; await load(); onupdated(); }
+    try { await api.updateIssue(id, { status: nextStep, note, ...(nextStep === 'assigned' ? { assigneeId } : {}) }); notify('Issue updated', `Status changed to ${statusLabels[nextStep].toLowerCase()}.`); note = ''; await load(); onupdated(); }
     catch (e) { error = errorMessage(e); } finally { busy = false; }
   }
   onMount(load);
 </script>
-{#if error}<div class="error-box mb-4" role="alert">{error}<button class="text-button" on:click={load}>Retry</button></div>{/if}
+{#if error}<Notice onclose={() => error = ''}>{error}<button class="text-button" on:click={load}>Retry</button></Notice>{/if}
 {#if loading}<Skeleton variant="detail" label="Loading issue timeline" />{:else if detail}
   <div class="flex items-center justify-between gap-3"><span class="eyebrow">{detail.issue.reference}</span><StatusBadge status={detail.issue.status} /></div>
   <h3 class="detail-title">{typeLabels[detail.issue.type]}</h3>
@@ -41,7 +44,7 @@
   {#if user.role !== 'resident' && nextStep}
     <form class="form-stack update-panel" on:submit|preventDefault={update}>
       <h3 class="section-label">Next step: {statusLabels[nextStep]}</h3>
-      {#if nextStep === 'assigned'}<label>Assign operator<select bind:value={assigneeId} required><option value="">Choose an operator</option>{#each operators as operator}<option value={operator.id}>{operator.name}</option>{/each}</select></label>{/if}
+      {#if nextStep === 'assigned'}<label>Assign operator<select use:selectMenu={assigneeId} bind:value={assigneeId} required><option value="">Choose an operator</option>{#each operators as operator}<option value={operator.id}>{operator.name}</option>{/each}</select></label>{/if}
       <label>Progress note<textarea bind:value={note} rows="3" required minlength="3" maxlength="1000" placeholder="Tell the resident what is happening."></textarea></label>
       <button class="button primary" disabled={busy}>{busy ? 'Saving…' : `Mark as ${statusLabels[nextStep].toLowerCase()}`}</button>
     </form>

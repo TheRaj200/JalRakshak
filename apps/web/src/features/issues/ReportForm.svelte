@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { selectMenu } from '../../lib/actions/selectMenu';
+  import Notice from '../../lib/components/Notice.svelte';
   import { createIssueSchema, type Area, type IssueType, typeLabels } from '@jalrakshak/contracts';
   import { api } from '../../lib/api/client';
   import { errorMessage } from '../../lib/format';
@@ -17,8 +19,8 @@
   }
 </script>
 <form class="form-stack" on:submit|preventDefault={submit}>
-  {#if error}<div class="error-box" role="alert">{error}</div>{/if}
-  <div class="form-grid"><label>Area<select bind:value={areaId} required>{#each areas as area}<option value={area.id}>{area.name}</option>{/each}</select></label><label>Issue type<select bind:value={type}>{#each Object.entries(typeLabels) as [value, label]}<option {value}>{label}</option>{/each}</select></label></div>
+  {#if error}<Notice onclose={() => error = ''}>{error}</Notice>{/if}
+  <div class="form-grid"><label>Area<select use:selectMenu={areaId} bind:value={areaId} required>{#each areas as area}<option value={area.id}>{area.name}</option>{/each}</select></label><label>Issue type<select use:selectMenu={type} bind:value={type}>{#each Object.entries(typeLabels) as [value, label]}<option {value}>{label}</option>{/each}</select></label></div>
   <label>Location or landmark<input bind:value={location} placeholder="e.g. Near the park entrance, Lane 3" required minlength="3" maxlength="180" /></label>
   <label>What happened?<textarea bind:value={description} rows="4" placeholder="Share what you noticed and when it started." required minlength="10" maxlength="2000"></textarea></label>
   <div class="notice">This will be marked as an <strong>unverified resident report</strong>. Please avoid sharing phone numbers or private details.</div>

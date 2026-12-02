@@ -1,5 +1,14 @@
 # Verification
 
+## Sidebar, dropdown and feedback revision
+
+- Added consistent select popups throughout all forms and filters. Native form bindings and validation remain in place, with an unenhanced native fallback where the Popover API is unavailable.
+- Added keyboard arrows, Home/End, typeahead, Escape/Tab dismissal, selected indicators, visible validation feedback and popup positioning outside clipped panels.
+- Reworked sidebar spacing/account card and form controls. Shared error notices are dismissible; success notifications survive navigation and clear on sign-out.
+- Fixed report-submitted feedback being cleared by the hash-change handler. Added save confirmations for issue updates, schedules, users, areas, lab records and settings.
+- `bun run test:web`: 7 tests, 30 assertions passed for select behavior and notification lifecycle. These DOM tests do not verify browser top-layer rendering.
+- TypeScript/Svelte checks and production build passed. Browser visual verification was unavailable in this chat for this revision; changes are local and have not been deployed to Render.
+
 Verified locally on December 2, 2026 with Bun 1.4.5.
 
 ## Automated checks

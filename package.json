@@ -11,6 +11,7 @@
     "db:seed": "bun --env-file=.env apps/api/src/db/seeds/demo.ts",
     "check": "tsc --noEmit -p apps/api/tsconfig.json && bun run --cwd apps/web check",
     "test": "bun test apps/api/tests",
+    "test:web": "bun test apps/web/tests",
     "build": "bun run --cwd apps/web build",
     "start": "bun --env-file=.env apps/api/src/server.ts"
   },
