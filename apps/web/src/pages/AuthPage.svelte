@@ -28,8 +28,8 @@
       <path d="M242 109H261V132H242ZM291 109H310V132H291ZM242 153H261V176H242ZM291 153H310V176H291Z" fill="#d0e3f2" />
       <path d="M266 208V177H286V208" stroke="#84a7c2" stroke-width="2" />
       <path d="M161 85H211M171 85V165M201 85V165M167 126H205" stroke="#7c9fb9" stroke-width="3" stroke-linecap="round" />
-      <rect x="156" y="39" width="61" height="47" rx="10" fill="#326a98" />
-      <path d="M157 62C172 53 190 73 216 59V76Q216 85 207 85H166Q157 85 157 76Z" fill="#5c95bf" />
+      <rect x="156" y="39" width="61" height="47" rx="10" fill="var(--teal)" />
+      <path d="M157 62C172 53 190 73 216 59V76Q216 85 207 85H166Q157 85 157 76Z" fill="#63a79a" />
       <path d="M186 165V228H96V208M186 228H278V208" stroke="#326a98" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
       <path d="M187 13V26M168 18L174 29M206 18L200 29" stroke="#84a7c2" stroke-width="2" stroke-linecap="round" />
     </svg>

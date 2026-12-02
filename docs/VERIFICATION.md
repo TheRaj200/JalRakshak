@@ -1,5 +1,12 @@
 # Verification
 
+## Centered layout and teal accents
+
+- Dashboard and table pages use a centered, bounded content column; report, settings, account forms and issue details share a narrower centered column with their headings.
+- Overview panels use equal columns on wide screens; metric cards switch to two columns before the sidebar leaves insufficient space.
+- Added muted teal to water icons, resolved statistics, chart bars, informational notices and authentication artwork alongside the existing blue actions.
+- TypeScript/Svelte checks and production build passed. Visual browser access remains unavailable; no screenshot-based verification is claimed for this revision.
+
 ## Sidebar, dropdown and feedback revision
 
 - Added consistent select popups throughout all forms and filters. Native form bindings and validation remain in place, with an unenhanced native fallback where the Popover API is unavailable.
