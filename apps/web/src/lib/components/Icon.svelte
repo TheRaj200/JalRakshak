@@ -1,12 +1,19 @@
 <script lang="ts">
   export let name = 'drop';
   export let size = 20;
+  export let spin = false;
   const paths: Record<string, string> = {
     drop: 'M12 3C9 8 5 12 5 16a7 7 0 0 0 14 0c0-4-4-8-7-13Z M8 16a4 4 0 0 0 4 4',
     grid: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
     calendar: 'M5 5h14a2 2 0 0 1 2 2v13H3V7a2 2 0 0 1 2-2Z M7 3v5 M17 3v5 M3 11h18 M7 15h3 M14 15h3',
     report: 'M5 3h14v18H5z M9 7h6 M9 11h6 M9 15h3',
     plus: 'M12 5v14 M5 12h14',
+    edit: 'm16 3 5 5 M4 15 16 3a2 2 0 0 1 5 5L9 20l-6 1 1-6Z',
+    trash: 'M3 6h18 M9 6V3h6v3 M5 6l1 15h12l1-15 M10 10v7 M14 10v7',
+    save: 'M4 3h13l4 4v14H3V3h1Z M7 3v6h10V3 M7 21v-8h10v8',
+    eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
+    send: 'm22 2-7 20-4-9-9-4 20-7Z M11 13 22 2',
+    loader: 'M21 12a9 9 0 1 1-9-9',
     pin: 'M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z M15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
     clock: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0 M12 6v6l4 2',
     check: 'm5 12 4 4L19 6',
@@ -22,4 +29,4 @@
     chevron: 'm9 5 7 7-7 7',
   };
 </script>
-<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={paths[name] ?? paths.drop} /></svg>
+<svg class:icon-spinning={spin} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={paths[name] ?? paths.drop} /></svg>

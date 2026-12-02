@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from '../../lib/components/Icon.svelte';
   import { selectMenu } from '../../lib/actions/selectMenu';
   import Notice from '../../lib/components/Notice.svelte';
   import { createIssueSchema, type Area, type IssueType, typeLabels } from '@jalrakshak/contracts';
@@ -24,5 +25,5 @@
   <label>Location or landmark<input bind:value={location} placeholder="e.g. Near the park entrance, Lane 3" required minlength="3" maxlength="180" /></label>
   <label>What happened?<textarea bind:value={description} rows="4" placeholder="Share what you noticed and when it started." required minlength="10" maxlength="2000"></textarea></label>
   <div class="notice">This will be marked as an <strong>unverified resident report</strong>. Please avoid sharing phone numbers or private details.</div>
-  <button class="button primary full" disabled={busy}>{busy ? 'Submitting…' : 'Submit report'}</button>
+  <button class="button primary full" disabled={busy}><Icon name={busy ? 'loader' : 'send'} spin={busy} size={16} />{busy ? 'Submitting…' : 'Submit report'}</button>
 </form>

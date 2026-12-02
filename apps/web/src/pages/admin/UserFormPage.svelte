@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from '../../lib/components/Icon.svelte';
   import { notify } from '../../lib/notifications';
   import { selectMenu } from '../../lib/actions/selectMenu';
   import Notice from '../../lib/components/Notice.svelte';
@@ -24,5 +25,5 @@
 {#if role === 'operator'}<fieldset><legend>Assigned areas</legend><div class="checkbox-grid">{#each areas as area}<label class="checkbox-label"><input type="checkbox" bind:group={areaIds} value={area.id} />{area.name}</label>{/each}</div></fieldset>{/if}
 <label class="checkbox-label"><input type="checkbox" bind:checked={active} />Account is active</label>
 {#if id}<p class="helper">Saving account changes signs this user out of existing sessions.</p>{/if}
-<div class="form-actions"><a class="button secondary" href="#/admin/users">Cancel</a><button class="button primary" disabled={busy}>{busy ? 'Saving…' : 'Save user'}</button></div>
+<div class="form-actions"><a class="button secondary" href="#/admin/users">Cancel</a><button class="button primary" disabled={busy}><Icon name={busy ? 'loader' : 'save'} spin={busy} size={16} />{busy ? 'Saving…' : 'Save user'}</button></div>
 </form>{/if}</div></section>

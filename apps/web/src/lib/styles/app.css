@@ -467,3 +467,57 @@ label:has(> .select-native) { position: relative; }
   .pagination-page { min-width: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .table-scroll[aria-busy='true'] { transition: none; } }
+
+/* Status colours describe repair progress, never water-quality verification. */
+[data-status='reported'] { --status-ink: #865116; --status-surface: #fff5df; --status-border: #ebd6a5; }
+[data-status='acknowledged'] { --status-ink: #285d96; --status-surface: #eaf3ff; --status-border: #c9def5; }
+[data-status='assigned'] { --status-ink: #6946a0; --status-surface: #f2ecfb; --status-border: #ddcef0; }
+[data-status='in_progress'] { --status-ink: #126579; --status-surface: #e5f5f8; --status-border: #bbdfe7; }
+[data-status='resolved'] { --status-ink: #28665e; --status-surface: #eaf5f2; --status-border: #bdded3; }
+.status-badge.issue-status { gap: 6px; padding: 5px 9px; border-radius: 7px; font-weight: 600; color: var(--status-ink); background: var(--status-surface); border-color: var(--status-border); animation: status-reveal 180ms ease-out; }
+.status-badge svg { flex-shrink: 0; }
+.timeline-marker[data-status] { width: 22px; height: 22px; left: -33px; top: -1px; color: var(--status-ink); background: var(--status-surface); border: 1px solid var(--status-border); }
+.next-step { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.timestamp { display: inline-flex; flex-direction: column; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.timestamp .cell-subtext { margin-top: 4px; }
+.reported-at { display: flex; align-items: center; gap: 7px; font-size: .8125rem; color: var(--muted); margin-top: 12px; line-height: 1.6; }
+.reported-at svg { flex-shrink: 0; }
+.reported-at time { font-variant-numeric: tabular-nums; }
+
+/* Compact, labelled actions remain easy to discover with mouse or keyboard. */
+.row-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.row-action { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 36px; padding: 7px 10px; border: 1px solid transparent; border-radius: 7px; color: var(--accent-hover); background: transparent; font-size: .8125rem; font-weight: 600; line-height: 1.4; white-space: nowrap; }
+.row-action:hover { background: var(--accent-soft); border-color: #cbddee; }
+.row-action.danger { color: #a23d39; }
+.row-action.danger:hover { background: #fff0ed; border-color: #efcbc5; }
+.button.danger-solid { color: #fff; background: #ab423e; border-color: #ab423e; }
+.button.danger-solid:hover:not(:disabled) { background: #923631; border-color: #923631; }
+.button svg, .row-action svg { flex-shrink: 0; }
+
+/* Short feedback animations use opacity/transform without changing layout. */
+.button, .row-action, .icon-button { transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease, transform 150ms ease; }
+.sidebar nav a, tbody tr { transition: background-color 150ms ease, color 150ms ease; }
+tbody tr:focus-within { background: var(--surface-soft); }
+.button:active:not(:disabled), .row-action:active:not(:disabled), .icon-button:active:not(:disabled) { transform: translateY(0) scale(.98); }
+.select-trigger::after { transition: transform 150ms ease; }
+.select-option { transition: background-color 120ms ease, color 120ms ease; }
+.icon-spinning { animation: icon-turn 900ms linear infinite; }
+.main-content > .panel, .main-content > .metrics-grid, .main-content > .overview-columns { animation: surface-enter 200ms ease-out; }
+.timeline li:last-child { animation: surface-enter 180ms ease-out; }
+dialog[open] { animation: dialog-enter 180ms ease-out; }
+dialog[open]::backdrop { animation: backdrop-enter 160ms ease-out; }
+.select-menu:popover-open { animation: surface-enter 140ms ease-out; }
+@media (hover: hover) and (pointer: fine) {
+  .button:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 3px 8px #2232470d; }
+  .button:active:not(:disabled) { transform: translateY(0) scale(.98); box-shadow: none; }
+}
+@keyframes icon-turn { to { transform: rotate(360deg); } }
+@keyframes status-reveal { from { opacity: .6; transform: scale(.97); } to { opacity: 1; transform: scale(1); } }
+@keyframes surface-enter { from { opacity: .5; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes dialog-enter { from { opacity: 0; transform: translateY(6px) scale(.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes backdrop-enter { from { opacity: 0; } to { opacity: 1; } }
+@media (pointer: coarse) { .row-action { min-height: 44px; padding-inline: 12px; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  .button:hover:not(:disabled), .button:active:not(:disabled), .row-action:active:not(:disabled), .icon-button:active:not(:disabled) { transform: none; }
+}

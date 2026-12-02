@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from '../../lib/components/Icon.svelte';
   import { notify } from '../../lib/notifications';
   import { selectMenu } from '../../lib/actions/selectMenu';
   import Notice from '../../lib/components/Notice.svelte';
@@ -24,5 +25,5 @@
   <div class="form-grid"><label>Start time (IST)<input type="time" bind:value={startTime} required /></label><label>End time (IST)<input type="time" bind:value={endTime} required /></label></div>
   <label>Supply notice<textarea rows="3" bind:value={note} maxlength="500" placeholder="Optional notice for residents"></textarea></label>
   <p class="helper">Times are in India Standard Time. Publishing the same area, date and start time updates that supply window.</p>
-  <button class="button primary full" disabled={busy || !areaId}>{busy ? 'Saving…' : existing ? 'Save changes' : 'Publish schedule'}</button>
+  <button class="button primary full" disabled={busy || !areaId}><Icon name={busy ? 'loader' : 'save'} spin={busy} size={16} />{busy ? 'Saving…' : existing ? 'Save changes' : 'Publish schedule'}</button>
 </form>
