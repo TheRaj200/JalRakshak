@@ -1,0 +1,29 @@
+# Verification
+
+Verified locally on December 2, 2026 with Bun 1.4.5.
+
+## Automated checks
+
+- `bun run check`: TypeScript and Svelte checks passed, zero errors and zero warnings.
+- `bun run test`: 13 integration tests passed, 61 assertions.
+- `bun run build`: Vite production build passed. Upstream Zod PURE-comment annotation warnings are non-blocking; no application compile errors.
+
+Coverage includes the complete resident/operator issue workflow, cross-resident privacy, operator area restrictions, invalid status transitions, invalid assignment rollback, forced timeline-write rollback, database reopen/persistence, sessions and revocation, schedule CRUD, administrator user/area actions, registration restrictions, separate lab-result confirmation and audit events.
+
+## Browser checks
+
+- Signed in as resident, operator and admin using local demo accounts.
+- Submitted a clearly labelled local test report from the resident form.
+- Acknowledged, assigned, started work and resolved the same report using operator controls.
+- Verified all five timeline events, unchanged unverified-report classification, and updated open/resolved counts.
+- Inspected admin user list/create form, area dialog, schedule editor, lab-result draft form, audit history and settings.
+- Verified lab results remained empty after resolving a complaint.
+- Inspected desktop and 390px mobile layouts; navigation and wide tables scroll within their containers.
+- No browser console errors were reported.
+
+The browser-created report is intentionally retained as synthetic local demo data, with location `Demo check — community park` and clearly labelled test notes.
+
+## Not yet verified
+
+- Render deployment, hosted libSQL/Turso connectivity and the two deployed service origins. No remote DB credentials or Render resources were provided.
+- Email, photos, maps and push notifications are outside this implementation's scope.

@@ -1,0 +1,21 @@
+{
+  "name": "jalrakshak",
+  "private": true,
+  "type": "module",
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "dev": "bun scripts/dev.ts",
+    "dev:api": "bun --env-file=.env --watch apps/api/src/server.ts",
+    "dev:web": "bun run --cwd apps/web dev",
+    "db:migrate": "bun --env-file=.env apps/api/src/db/migrate.ts",
+    "db:seed": "bun --env-file=.env apps/api/src/db/seeds/demo.ts",
+    "check": "tsc --noEmit -p apps/api/tsconfig.json && bun run --cwd apps/web check",
+    "test": "bun test apps/api/tests",
+    "build": "bun run --cwd apps/web build",
+    "start": "bun --env-file=.env apps/api/src/server.ts"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "typescript": "~5.9.3"
+  }
+}

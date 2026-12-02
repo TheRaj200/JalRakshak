@@ -1,0 +1,49 @@
+# Manual Render configuration. This file does not deploy anything by itself.
+services:
+  - type: web
+    name: jalrakshak-api
+    runtime: node
+    plan: free
+    buildCommand: bun install --frozen-lockfile
+    startCommand: bun run db:migrate && bun run start
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: BUN_VERSION
+        value: 1.4.5
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_AUTH_TOKEN
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: SESSION_TTL_HOURS
+        value: 12
+      - key: ALLOW_DEMO_SEED
+        value: false
+  - type: web
+    name: jalrakshak-web
+    runtime: static
+    buildCommand: bun install --frozen-lockfile && bun run build
+    staticPublishPath: ./apps/web/dist
+    envVars:
+      - key: BUN_VERSION
+        value: 1.4.5
+      - key: VITE_API_URL
+        sync: false
+      - key: VITE_DEMO_MODE
+        value: false
+    headers:
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
