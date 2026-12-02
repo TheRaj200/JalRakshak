@@ -1,4 +1,4 @@
-import type { SaveUserInput, SaveAreaInput, Settings, QualityInput, User } from '@jalrakshak/contracts';
+import type { SaveUserInput, SaveAreaInput, Settings, QualityInput, User, PageQuery } from '@jalrakshak/contracts';
 import type { adminRepository } from './admin.repository';
 import type { areasRepository } from '../areas/areas.repository';
 import { AppError } from '../../lib/errors';
@@ -6,7 +6,8 @@ import { AppError } from '../../lib/errors';
 export function assertAdmin(user: User) { if (user.role !== 'admin') throw new AppError(403, 'FORBIDDEN', 'An administrator account is required.'); }
 export function adminService(repo: ReturnType<typeof adminRepository>, areas: ReturnType<typeof areasRepository>) {
   return {
-    users: (user: User) => { assertAdmin(user); return repo.users(); },
+    users: (user: User, query: PageQuery, role?: string) => { assertAdmin(user); return repo.usersPage(query, role); },
+    async user(actor: User, id: string) { assertAdmin(actor); const result = await repo.usersPage({ page: 1, pageSize: 1, search: '' }, undefined, id); if (!result.users[0]) throw new AppError(404, 'USER_NOT_FOUND', 'User not found.'); return { user: result.users[0] }; },
     settings: () => repo.settings(),
     async saveUser(actor: User, input: SaveUserInput, id?: string) {
       assertAdmin(actor);
@@ -35,7 +36,7 @@ export function adminService(repo: ReturnType<typeof adminRepository>, areas: Re
       return { id: areaId };
     },
     async saveSettings(actor: User, input: Settings) { assertAdmin(actor); await repo.saveSettings(actor.id, input); },
-    quality: (actor: User) => { assertAdmin(actor); return repo.qualityResults(); },
+    quality: (actor: User, query: PageQuery) => { assertAdmin(actor); return repo.qualityResults(query); },
     async createQuality(actor: User, input: QualityInput) {
       assertAdmin(actor);
       if (!(await areas.exists(input.areaId))) throw new AppError(404, 'AREA_NOT_FOUND', 'Area not found.');
@@ -44,6 +45,6 @@ export function adminService(repo: ReturnType<typeof adminRepository>, areas: Re
       const id = crypto.randomUUID(); await repo.createQuality(actor.id, id, input); return { id };
     },
     async confirmQuality(actor: User, id: string) { assertAdmin(actor); if (!(await repo.confirmQuality(actor.id, id))) throw new AppError(409, 'QUALITY_STATE', 'This draft no longer exists or is already confirmed.'); },
-    audit: (actor: User) => { assertAdmin(actor); return repo.auditLog(); },
+    audit: (actor: User, query: PageQuery) => { assertAdmin(actor); return repo.auditLog(query); },
   };
 }

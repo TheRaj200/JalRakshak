@@ -1,4 +1,4 @@
-import type { CreateIssueInput, UpdateIssueInput, User, Issue, IssueStatus } from '@jalrakshak/contracts';
+import type { CreateIssueInput, UpdateIssueInput, User, Issue, IssueStatus, PageQuery } from '@jalrakshak/contracts';
 import type { issuesRepository } from './issues.repository';
 import type { areasRepository } from '../areas/areas.repository';
 import type { authRepository } from '../auth/auth.repository';
@@ -14,7 +14,7 @@ function assertCanRead(user: User, issue: Issue & { reporterId: string }) {
 }
 export function issuesService(repo: ReturnType<typeof issuesRepository>, areas: ReturnType<typeof areasRepository>, auth: ReturnType<typeof authRepository>) {
   return {
-    async list(user: User, filters: { areaId?: string; status?: string }) { return (await repo.list(user, filters)).map(toPublic); },
+    async list(user: User, filters: PageQuery & { areaId?: string; status?: string }) { const result = await repo.list(user, filters); return { ...result, issues: result.issues.map(toPublic) }; },
     async detail(user: User, id: string) {
       const issue = await repo.find(id);
       if (!issue) throw new AppError(404, 'ISSUE_NOT_FOUND', 'Issue not found.');

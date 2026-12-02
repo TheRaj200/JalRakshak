@@ -7,7 +7,7 @@ export function dashboardRepository(db: Database) {
       return {
         total: result.rows.reduce((n, r) => n + Number(r.total), 0), open: result.rows.reduce((n, r) => n + Number(r.open), 0),
         inProgress: result.rows.reduce((n, r) => n + Number(r.in_progress), 0), resolved: result.rows.reduce((n, r) => n + Number(r.resolved), 0),
-        areas: result.rows.map(r => ({ areaId: String(r.id), areaName: String(r.name), open: Number(r.open), resolved: Number(r.resolved) })),
+        areas: result.rows.map(r => ({ areaId: String(r.id), areaName: String(r.name), open: Number(r.open), resolved: Number(r.resolved), inProgress: Number(r.in_progress) })),
       };
     },
   };

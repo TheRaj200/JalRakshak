@@ -11,6 +11,7 @@ export function adminRoutes(service: ReturnType<typeof adminService>, auth: Retu
   routes.use('*', requireAuth(auth));
   routes.use('*', async (c, next) => { assertAdmin(c.get('user')); await next(); });
   routes.get('/users', controller.users);
+  routes.get('/users/:id', controller.user);
   routes.post('/users', validate(saveUserSchema), controller.createUser);
   routes.patch('/users/:id', validate(saveUserSchema), controller.updateUser);
   routes.post('/areas', validate(saveAreaSchema), controller.createArea);

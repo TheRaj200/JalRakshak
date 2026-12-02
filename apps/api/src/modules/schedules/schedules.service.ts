@@ -1,11 +1,11 @@
-import type { CreateScheduleInput, User } from '@jalrakshak/contracts';
+import type { CreateScheduleInput, User, PageQuery } from '@jalrakshak/contracts';
 import type { schedulesRepository } from './schedules.repository';
 import type { areasRepository } from '../areas/areas.repository';
 import { assertAreaAccess } from '../../lib/access';
 import { AppError } from '../../lib/errors';
 export function schedulesService(repo: ReturnType<typeof schedulesRepository>, areas: ReturnType<typeof areasRepository>) {
   return {
-    list: (areaId?: string) => repo.list(areaId),
+    list: (query: PageQuery, areaId?: string, areaIds?: string[]) => repo.list(query, areaId, areaIds),
     async publish(user: User, input: CreateScheduleInput, id?: string) {
       assertAreaAccess(user, input.areaId);
       if (!(await areas.exists(input.areaId))) throw new AppError(404, 'AREA_NOT_FOUND', 'Area not found.');

@@ -9,7 +9,7 @@
   import { errorMessage } from '../../lib/format';
   export let id: string | undefined = undefined; export let areas: Area[];
   let name = ''; let email = ''; let role: Role = 'resident'; let areaIds: string[] = []; let password = ''; let active = true; let error = ''; let busy = false; let loading = !!id;
-  onMount(async () => { if (!id) return; try { const user = (await api.users()).users.find(u => u.id === id); if (!user) throw new Error('User not found.'); ({ name, email, role, areaIds, active } = user); } catch (e) { error = errorMessage(e); } finally { loading = false; } });
+  onMount(async () => { if (!id) return; try { const user = (await api.user(id)).user; if (!user) throw new Error('User not found.'); ({ name, email, role, areaIds, active } = user); } catch (e) { error = errorMessage(e); } finally { loading = false; } });
   async function submit() {
     const parsed = saveUserSchema.safeParse({ name, email, role, areaIds, active, ...(password ? { password } : {}) });
     if (!parsed.success) { error = parsed.error.issues[0]!.message; return; }

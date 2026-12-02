@@ -86,10 +86,13 @@ Simple read-only route handlers act as their own HTTP adapter. Business logic re
 ```sh
 bun run check
 bun run test
+bun run test:web
 bun run build
 ```
 
 Integration tests use an isolated file-backed SQLite database under `data/`, with cleanup. They cover permissions, the complete reporting workflow, timeline consistency, schedule writes, user administration, registration restrictions, separate lab records, audit records and token revocation. Tests do not touch the development database.
+
+Pagination tests also cover full-history access, role-scoped counts, escaped searches, invalid page parameters and user detail lookup. Frontend tests cover stale-response protection, debounced search, page-size resets, deletion of the last page, retry behavior and accessible select interaction.
 
 The frontend production output is `apps/web/dist`. API source runs directly under Bun.
 
@@ -116,8 +119,9 @@ References: [Render free services](https://render.com/docs/free), [Render Bluepr
 
 ## Current scope
 
-- Issue lists show the latest 100 matching reports; audit logs show the latest 200 changes. Full-history pagination/export is a later extension.
-- Schedule lists currently show today and upcoming windows, up to 100; no historical schedule archive.
+- Issues, users, schedules, lab records and audit logs use server pagination (`page`, `pageSize`, default 10, maximum 50). Responses include `pagination: { page, pageSize, total, totalPages }`; issue ownership and operator access apply before counting and slicing. Issues, users and audit support `search`. Area management pages paginate the shared area metadata locally.
+- Schedule lists show today and upcoming windows with pagination; there is no historical schedule archive. Public `areaIds` filtering limits supply windows before pagination; it does not restrict public schedule visibility.
+- Pages fetch their own lists. Area/community metadata is reused in memory for up to 60 seconds and refreshed explicitly after edits. Session permissions are checked against the database on every protected request; there is no authentication cache. Initial list loads use skeletons, subsequent loads retain the previous rows, and search waits 300 ms after typing. Login renders immediately while community settings load.
 - No photos, SMS/email delivery, map, password-reset email, or background polling is included.
 - Lab evidence is an external HTTPS link. There is no file upload or automated evidence verification.
 - Login throttling is in-process and suitable for the single-instance MVP. Distributed throttling and email verification are future production hardening.

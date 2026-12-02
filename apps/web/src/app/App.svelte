@@ -22,10 +22,10 @@
   import AuditPage from '../pages/admin/AuditPage.svelte';
   import SettingsPage from '../pages/admin/SettingsPage.svelte';
 
-  let user: User | null = null; let initializing = true; let refreshing = false; let error = '';
+  let user: User | null = null; let initializing = hasSession(); let refreshing = false; let error = '';
   let path = window.location.hash.slice(1) || '/login';
   let areas: Area[] = []; let selectedArea = ''; let issues: Issue[] = []; let schedules: Schedule[] = [];
-  let settings: Settings = { communityName: 'JalRakshak', supportEmail: '', allowRegistration: true };
+  let settings: Settings = { communityName: 'JalRakshak', supportEmail: '', allowRegistration: false };
   let dashboard: Dashboard = { total: 0, open: 0, inProgress: 0, resolved: 0, areas: [] };
   let dataReady = false; let generation = 0; let viewRevision = 0;
   const nav = {
@@ -47,39 +47,55 @@
   $: focusedPage = page === 'report' || page === 'settings' || isUserForm || !!detailId;
 
   function navigate(next: string) { window.location.hash = next; path = next; window.scrollTo(0, 0); }
-  async function refresh() {
+  let metadataAt = 0;
+  let metadataRequest: Promise<void> | null = null;
+  async function metadata(force = false) {
+    if (!force && Date.now() - metadataAt < 60000) return;
+    if (!metadataRequest) metadataRequest = Promise.all([api.areas(), api.community()]).then(([areaData, community]) => {
+      areas = areaData.areas; settings = community; metadataAt = Date.now();
+    }).finally(() => { metadataRequest = null; });
+    await metadataRequest;
+  }
+  async function refresh(forceMetadata = false) {
     if (!user) return;
     const account = user; const requestId = ++generation; const area = selectedArea;
+    const currentPage = path.split('/')[2];
     refreshing = true; error = '';
     try {
-      const [areaData, scheduleData, issueData, summary, community] = await Promise.all([api.areas(), api.schedules(area || undefined), api.issues(area || undefined), api.dashboard(area || undefined), api.community()]);
+      const overview = ['home', 'overview', 'stats'].includes(currentPage);
+      const [summary, recentIssues, nextSchedules] = await Promise.all([
+        overview ? api.dashboard(area || undefined) : null,
+        overview && currentPage !== 'stats' ? api.issues(area || undefined, undefined, { pageSize: 4 }) : null,
+        overview && currentPage !== 'stats' ? api.schedules(area || undefined, { pageSize: 3 }, account.role === 'operator' ? account.areaIds : undefined) : null,
+        metadata(forceMetadata),
+      ]);
       if (requestId !== generation) return;
-      areas = areaData.areas; settings = community; issues = issueData.issues;
-      schedules = account.role === 'operator' ? scheduleData.schedules.filter(s => account.areaIds.includes(s.areaId)) : scheduleData.schedules;
-      if (account.role === 'operator') {
-        // Community totals are public; operator pages show only assigned-area totals.
-        const summaries = await Promise.all(areaData.areas.filter(a => account.areaIds.includes(a.id) && (!area || a.id === area)).map(a => api.dashboard(a.id)));
-        if (requestId !== generation) return;
-        dashboard = summaries.reduce<Dashboard>((all, item) => ({ total: all.total + item.total, open: all.open + item.open, inProgress: all.inProgress + item.inProgress, resolved: all.resolved + item.resolved, areas: [...all.areas, ...item.areas] }), { total: 0, open: 0, inProgress: 0, resolved: 0, areas: [] });
-      } else dashboard = summary;
+      if (recentIssues) issues = recentIssues.issues;
+      if (nextSchedules) schedules = nextSchedules.schedules;
+      if (summary) {
+        if (account.role === 'operator') {
+          const assigned = summary.areas.filter(a => account.areaIds.includes(a.areaId));
+          dashboard = { areas: assigned, total: assigned.reduce((n, a) => n + a.open + a.resolved, 0), open: assigned.reduce((n, a) => n + a.open, 0), resolved: assigned.reduce((n, a) => n + a.resolved, 0), inProgress: assigned.reduce((n, a) => n + a.inProgress, 0) };
+        } else dashboard = summary;
+      }
       dataReady = true;
     } catch (e) { if (requestId === generation) error = errorMessage(e); }
     finally { if (requestId === generation) refreshing = false; }
   }
-  async function refreshCurrentPage() { await refresh(); viewRevision++; }
+  async function refreshCurrentPage() { viewRevision++; await refresh(true); }
   async function login(account: User) { user = account; selectedArea = ''; dataReady = false; navigate(landing(account)); await refresh(); }
   async function logout() {
     try { await api.logout(); clearSession(); } catch (e) { error = errorMessage(e); }
   }
-  function clearSession() { generation++; notifications.set([]); setToken(null); user = null; issues = []; schedules = []; selectedArea = ''; dataReady = false; refreshing = false; navigate('/login'); }
+  function clearSession() { generation++; metadataAt = 0; notifications.set([]); setToken(null); user = null; issues = []; schedules = []; selectedArea = ''; dataReady = false; refreshing = false; navigate('/login'); }
   function expired() { clearSession(); error = 'Your session has expired. Please sign in again.'; }
   async function reported(id: string, reference: string) { notify('Report submitted', `${reference} is awaiting operator review.`); navigate(`/resident/issues/${id}`); await refresh(); }
   onMount(() => {
-    const hashChange = () => { path = window.location.hash.slice(1) || '/login'; window.scrollTo(0, 0); };
+    const hashChange = () => { const next = window.location.hash.slice(1) || '/login'; if (next !== path) { path = next; void refresh(); } window.scrollTo(0, 0); };
     window.addEventListener('hashchange', hashChange); window.addEventListener('session-expired', expired);
     (async () => {
       try {
-        settings = await api.community();
+        if (!hasSession()) { void api.community().then(value => settings = value).catch(e => error = errorMessage(e)); return; }
         if (hasSession()) {
           user = (await api.me()).user;
           if (path === '/login' || parts[0] !== user.role) navigate(landing(user));
@@ -106,21 +122,21 @@
       <div class="sidebar-bottom"><div class="account"><span class="avatar">{user.name.split(' ').slice(0, 2).map(n => n[0]).join('')}</span><div><strong>{user.name}</strong><span class="capitalize">{user.role}</span></div><button class="icon-button" aria-label="Sign out" title="Sign out" on:click={logout}><Icon name="logout" size={18} /></button></div></div>
     <button class="icon-button mobile-signout" aria-label="Sign out" on:click={logout}><Icon name="logout" size={18} /></button></aside>
     <div class="main-shell">
-      <main id="main-content" tabindex="-1" class="main-content" class:main-content-focused={focusedPage}><div class="page-heading"><div><h1>{title}</h1><p>{detailId ? 'Resident report and repair timeline.' : isUserForm ? 'Account details and permissions.' : descriptions[page]}</p></div><div class="page-actions">{#if showAreaFilter}<label class="area-select"><Icon name="pin" size={16} /><span class="sr-only">Filter by area</span><select use:selectMenu={selectedArea} bind:value={selectedArea} on:change={refresh}><option value="">{user.role === 'operator' ? 'Assigned areas' : 'All areas'}</option>{#each allowedAreas as area}<option value={area.id}>{area.name}</option>{/each}</select></label>{/if}{#if page !== 'report' && page !== 'settings' && !isUserForm}<button class="button secondary refresh-button" disabled={refreshing} on:click={refreshCurrentPage}><Icon name="refresh" size={16} /><span>{refreshing ? 'Updating…' : 'Refresh'}</span></button>{/if}{#if user.role === 'resident' && page === 'home'}<a class="button primary" href="#/resident/report"><Icon name="plus" size={16} />Report issue</a>{/if}</div></div>
+      <main id="main-content" tabindex="-1" class="main-content" class:main-content-focused={focusedPage}><div class="page-heading"><div><h1>{title}</h1><p>{detailId ? 'Resident report and repair timeline.' : isUserForm ? 'Account details and permissions.' : descriptions[page]}</p></div><div class="page-actions">{#if showAreaFilter}<label class="area-select"><Icon name="pin" size={16} /><span class="sr-only">Filter by area</span><select use:selectMenu={selectedArea} bind:value={selectedArea} on:change={() => refresh()}><option value="">{user.role === 'operator' ? 'Assigned areas' : 'All areas'}</option>{#each allowedAreas as area}<option value={area.id}>{area.name}</option>{/each}</select></label>{/if}{#if page !== 'report' && page !== 'settings' && !isUserForm}<button class="button secondary refresh-button" disabled={refreshing} on:click={refreshCurrentPage}><Icon name="refresh" size={16} /><span>{refreshing ? 'Updating…' : 'Refresh'}</span></button>{/if}{#if user.role === 'resident' && page === 'home'}<a class="button primary" href="#/resident/report"><Icon name="plus" size={16} />Report issue</a>{/if}</div></div>
       {#if error}<Notice onclose={() => error = ''}>{error}</Notice>{/if}
       {#if !validPage}<section class="panel empty-state"><h2>Page not found</h2><a class="text-button" href={`#${landing(user)}`}>Return to your dashboard</a></section>
-      {:else if refreshing && (!dataReady || showAreaFilter)}<Skeleton variant={['home', 'overview', 'stats'].includes(page) ? 'overview' : page === 'report' || isUserForm ? 'form' : 'table'} label="Loading page data" />
+      {:else if refreshing && !dataReady}<Skeleton variant={['home', 'overview', 'stats'].includes(page) ? 'overview' : page === 'report' || isUserForm ? 'form' : 'table'} label="Loading page data" />
       {:else if ['home', 'overview', 'stats'].includes(page)}<OverviewPage {dashboard} {issues} {schedules} {user} statsOnly={page === 'stats'} />
-      {:else if page === 'schedules'}<SchedulesPage {schedules} areas={allowedAreas} {user} onupdated={refresh} />
+      {:else if page === 'schedules'}<SchedulesPage areaId={selectedArea} refreshKey={viewRevision} areas={allowedAreas} {user} onupdated={() => refresh()} />
       {:else if page === 'report'}<section class="panel form-panel"><div class="panel-heading"><h2>Report a water issue</h2></div><div class="panel-padding"><ReportForm {areas} initialArea={selectedArea} ondone={reported} /></div></section>
       {:else if detailId}{#key `${detailId}-${viewRevision}`}<a class="back-link" href={`#/${user.role}/${user.role === 'operator' ? 'queue' : 'issues'}`}>Back to {user.role === 'resident' ? 'my issues' : 'issues'}</a><section class="panel detail-panel"><IssueDetail id={detailId} {user} onupdated={refresh} /></section>{/key}
-      {:else if page === 'issues' || page === 'queue'}<section class="panel"><IssueTable {issues} role={user.role} /></section>
+      {:else if page === 'issues' || page === 'queue'}<section class="panel"><IssueTable areaId={selectedArea} refreshKey={viewRevision} role={user.role} /></section>
       {:else if page === 'users' && isUserForm}{#key parts[2]}<UserFormPage id={parts[2] === 'new' ? undefined : parts[2]} {areas} />{/key}
-      {:else if page === 'users'}{#key viewRevision}<UsersPage {areas} />{/key}
-      {:else if page === 'areas'}<AreasPage {areas} onupdated={refresh} />
-      {:else if page === 'quality'}{#key viewRevision}<QualityPage {areas} />{/key}
-      {:else if page === 'audit'}{#key viewRevision}<AuditPage />{/key}
-      {:else if page === 'settings'}<SettingsPage {settings} onupdated={refresh} />{/if}
+      {:else if page === 'users'}<UsersPage {areas} refreshKey={viewRevision} />
+      {:else if page === 'areas'}<AreasPage {areas} onupdated={() => refresh(true)} />
+      {:else if page === 'quality'}<QualityPage {areas} refreshKey={viewRevision} />
+      {:else if page === 'audit'}<AuditPage refreshKey={viewRevision} />
+      {:else if page === 'settings'}<SettingsPage {settings} onupdated={() => refresh(true)} />{/if}
       </main>
     </div>
   </div>

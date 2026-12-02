@@ -1,4 +1,6 @@
-import type { Client, InStatement } from '@libsql/client';
+import type { Client, InStatement, InValue } from '@libsql/client';
+import type { PageQuery } from '@jalrakshak/contracts';
+import { pagedQuery, searchPattern } from '../../lib/pagination';
 import type { ManagedUser, SaveUserInput, SaveAreaInput, Settings, QualityInput, QualityResult, AuditEntry } from '@jalrakshak/contracts';
 
 function audit(actorId: string, action: string, entity: string, id: string, detail: string): InStatement {
@@ -6,6 +8,15 @@ function audit(actorId: string, action: string, entity: string, id: string, deta
 }
 export function adminRepository(db: Client) {
   return {
+    async usersPage(query: PageQuery, role?: string, id?: string) {
+      const where: string[] = []; const args: InValue[] = [];
+      if (role) { where.push('u.role = ?'); args.push(role); }
+      if (id) { where.push('u.id = ?'); args.push(id); }
+      if (query.search) { where.push("(u.name || ' ' || u.email) LIKE ? ESCAPE '\\'"); args.push(searchPattern(query.search)); }
+      const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
+      const result = await pagedQuery(db, { sql: `SELECT u.id, u.name, u.email, u.role, u.active, (SELECT json_group_array(area_id) FROM operator_areas WHERE user_id = u.id) AS area_ids FROM users u ${clause} ORDER BY u.name COLLATE NOCASE, u.id`, args }, { sql: `SELECT COUNT(*) AS total FROM users u ${clause}`, args }, query);
+      return { users: result.rows.map(r => ({ id: String(r.id), name: String(r.name), email: String(r.email), role: r.role as ManagedUser['role'], active: Number(r.active) === 1, areaIds: JSON.parse(String(r.area_ids)) as string[] })), pagination: result.pagination };
+    },
     async users(): Promise<ManagedUser[]> {
       const [users, assignments] = await Promise.all([db.execute('SELECT id, name, email, role, active FROM users ORDER BY name'), db.execute('SELECT user_id, area_id FROM operator_areas')]);
       return users.rows.map(r => ({ id: String(r.id), name: String(r.name), email: String(r.email), role: r.role as ManagedUser['role'], active: Number(r.active) === 1, areaIds: assignments.rows.filter(a => a.user_id === r.id).map(a => String(a.area_id)) }));
@@ -38,9 +49,10 @@ export function adminRepository(db: Client) {
         audit(actorId, 'settings.updated', 'settings', '1', `Community: ${input.communityName}; resident registration: ${input.allowRegistration}`),
       ], 'write');
     },
-    async qualityResults(): Promise<QualityResult[]> {
-      const result = await db.execute('SELECT q.*, a.name AS area_name, u.name AS confirmed_name FROM water_quality_results q JOIN areas a ON a.id = q.area_id LEFT JOIN users u ON u.id = q.confirmed_by ORDER BY q.created_at DESC');
-      return result.rows.map(r => ({ id: String(r.id), areaId: String(r.area_id), areaName: String(r.area_name), sampleDate: String(r.sample_date), labName: String(r.lab_name), reportReference: String(r.report_reference), finding: String(r.finding), evidenceUrl: String(r.evidence_url), status: r.status as QualityResult['status'], createdAt: String(r.created_at), confirmedAt: r.confirmed_at ? String(r.confirmed_at) : null, confirmedBy: r.confirmed_name ? String(r.confirmed_name) : null }));
+    async qualityResults(query: PageQuery) {
+      const from = 'FROM water_quality_results q JOIN areas a ON a.id = q.area_id LEFT JOIN users u ON u.id = q.confirmed_by';
+      const result = await pagedQuery(db, { sql: `SELECT q.*, a.name AS area_name, u.name AS confirmed_name ${from} ORDER BY q.created_at DESC, q.id DESC`, args: [] }, `SELECT COUNT(*) AS total ${from}`, query);
+      return { results: result.rows.map(r => ({ id: String(r.id), areaId: String(r.area_id), areaName: String(r.area_name), sampleDate: String(r.sample_date), labName: String(r.lab_name), reportReference: String(r.report_reference), finding: String(r.finding), evidenceUrl: String(r.evidence_url), status: r.status as QualityResult['status'], createdAt: String(r.created_at), confirmedAt: r.confirmed_at ? String(r.confirmed_at) : null, confirmedBy: r.confirmed_name ? String(r.confirmed_name) : null })), pagination: result.pagination };
     },
     async createQuality(actorId: string, id: string, input: QualityInput) {
       await db.batch([
@@ -56,9 +68,12 @@ export function adminRepository(db: Client) {
         await tx.commit(); return result.rowsAffected > 0;
       } catch (e) { await tx.rollback(); throw e; } finally { tx.close(); }
     },
-    async auditLog(): Promise<AuditEntry[]> {
-      const result = await db.execute('SELECT l.*, u.name AS actor_name FROM audit_log l JOIN users u ON u.id = l.actor_id ORDER BY l.created_at DESC, l.rowid DESC LIMIT 200');
-      return result.rows.map(r => ({ id: String(r.id), actorName: String(r.actor_name), action: String(r.action), entityType: String(r.entity_type), entityId: String(r.entity_id), detail: String(r.detail), createdAt: String(r.created_at) }));
+    async auditLog(query: PageQuery) {
+      const clause = query.search ? "WHERE (l.action || ' ' || u.name || ' ' || l.detail) LIKE ? ESCAPE '\\'" : '';
+      const args = query.search ? [searchPattern(query.search)] : [];
+      const from = `FROM audit_log l JOIN users u ON u.id = l.actor_id ${clause}`;
+      const result = await pagedQuery(db, { sql: `SELECT l.*, u.name AS actor_name ${from} ORDER BY l.created_at DESC, l.id DESC`, args }, { sql: `SELECT COUNT(*) AS total ${from}`, args }, query);
+      return { entries: result.rows.map(r => ({ id: String(r.id), actorName: String(r.actor_name), action: String(r.action), entityType: String(r.entity_type), entityId: String(r.entity_id), detail: String(r.detail), createdAt: String(r.created_at) })), pagination: result.pagination };
     },
   };
 }

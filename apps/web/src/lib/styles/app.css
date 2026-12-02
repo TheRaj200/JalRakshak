@@ -448,3 +448,22 @@ label:has(> .select-native) { position: relative; }
 @media (max-width: 1000px) { .main-content { padding: 32px 24px 40px; } .metrics-grid { gap: 14px; } .metric-card { padding: 18px; } }
 @media (max-width: 800px) { .main-content { padding: 28px 20px 36px; } .page-actions { justify-content: flex-start; padding-top: 0; } .panel-heading { padding: 20px; } .panel-padding, .form-panel .panel-padding { padding: 22px; } }
 @media (max-width: 480px) { .main-content { padding: 24px 16px 32px; } .panel-padding, .form-panel .panel-padding, .detail-panel { padding: 20px; } .form-grid { grid-template-columns: 1fr; gap: 20px; } .metrics-grid { gap: 12px; } .metric-card { padding: 16px; } .panel-heading { gap: 12px; } }
+
+/* Stable tables: only the result region changes while filters stay usable. */
+.pagination { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; padding: 16px 24px; border-top: 1px solid var(--border-soft); background: #f8fafc; font-size: .8125rem; }
+.pagination-count { color: var(--muted); font-variant-numeric: tabular-nums; }
+.pagination-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.pagination-size { display: flex; flex-direction: row; align-items: center; gap: 8px; margin-right: 8px; color: var(--muted); font-size: .8125rem; font-weight: 400; }
+.pagination-size select, .pagination-size .select-trigger { width: 72px; min-height: 36px; padding-block: 6px; font-size: .8125rem; }
+.pagination-page { min-width: 82px; text-align: center; font-variant-numeric: tabular-nums; color: var(--muted); }
+.pagination button:disabled { cursor: default; }
+.table-scroll[aria-busy='true'] { opacity: .65; transition: opacity .15s; }
+.panel > .skeleton-view .panel { border: 0; border-radius: 0; }
+.waiting-hint { font-size: .8125rem; color: var(--muted); line-height: 1.6; }
+@media (max-width: 600px) {
+  .pagination { padding: 16px; gap: 12px; }
+  .pagination-controls { width: 100%; justify-content: space-between; gap: 8px; }
+  .pagination-size { margin-right: auto; }
+  .pagination-page { min-width: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .table-scroll[aria-busy='true'] { transition: none; } }

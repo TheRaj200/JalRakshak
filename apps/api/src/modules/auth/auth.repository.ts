@@ -26,8 +26,8 @@ export function authRepository(db: Database) {
       ], 'write');
     },
     async sessionUser(hash: string) {
-      const row = (await db.execute({ sql: 'SELECT user_id FROM sessions WHERE token_hash = ? AND expires_at > ?', args: [hash, new Date().toISOString()] })).rows[0];
-      return row ? userById(String(row.user_id)) : null;
+      const row = (await db.execute({ sql: 'SELECT u.id, u.name, u.email, u.role, (SELECT json_group_array(area_id) FROM operator_areas WHERE user_id = u.id) AS area_ids FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ? AND u.active = 1', args: [hash, new Date().toISOString()] })).rows[0];
+      return row ? { id: String(row.id), name: String(row.name), email: String(row.email), role: row.role as Role, areaIds: JSON.parse(String(row.area_ids)) as string[] } : null;
     },
     async revoke(hash: string) { await db.execute({ sql: 'DELETE FROM sessions WHERE token_hash = ?', args: [hash] }); },
     async operators(areaId: string) {

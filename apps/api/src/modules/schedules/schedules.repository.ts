@@ -1,11 +1,16 @@
 import type { Database } from '../../db/client';
-import type { CreateScheduleInput, Schedule } from '@jalrakshak/contracts';
+import type { CreateScheduleInput, PageQuery } from '@jalrakshak/contracts';
+import { pagedQuery } from '../../lib/pagination';
 
 export function schedulesRepository(db: Database) {
   return {
-    async list(areaId?: string): Promise<Schedule[]> {
-      const result = await db.execute({ sql: `SELECT s.*, a.name AS area_name FROM supply_schedules s JOIN areas a ON a.id = s.area_id WHERE s.date >= date('now', '+5 hours', '+30 minutes') ${areaId ? 'AND s.area_id = ?' : ''} ORDER BY s.date, s.start_time, a.name LIMIT 100`, args: areaId ? [areaId] : [] });
-      return result.rows.map(r => ({ id: String(r.id), areaId: String(r.area_id), areaName: String(r.area_name), date: String(r.date), startTime: String(r.start_time), endTime: String(r.end_time), note: String(r.note), updatedAt: String(r.updated_at) }));
+    async list(query: PageQuery, areaId?: string, areaIds?: string[]) {
+      const args = areaId ? [areaId] : [];
+      let where = `s.date >= date('now', '+5 hours', '+30 minutes') ${areaId ? 'AND s.area_id = ?' : ''}`;
+      if (areaIds) { where += ` AND s.area_id IN (${areaIds.map(() => '?').join(',') || "''"})`; args.push(...areaIds); }
+      const from = `FROM supply_schedules s JOIN areas a ON a.id = s.area_id WHERE ${where}`;
+      const result = await pagedQuery(db, { sql: `SELECT s.*, a.name AS area_name ${from} ORDER BY s.date, s.start_time, a.name, s.id`, args }, { sql: `SELECT COUNT(*) AS total ${from}`, args }, query);
+      return { schedules: result.rows.map(r => ({ id: String(r.id), areaId: String(r.area_id), areaName: String(r.area_name), date: String(r.date), startTime: String(r.start_time), endTime: String(r.end_time), note: String(r.note), updatedAt: String(r.updated_at) })), pagination: result.pagination };
     },
     async publish(input: CreateScheduleInput, userId: string) {
       await db.batch([

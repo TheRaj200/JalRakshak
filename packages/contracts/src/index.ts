@@ -42,9 +42,16 @@ export interface Issue {
 }
 export interface IssueEvent { id: string; status: IssueStatus; note: string; actorName: string; createdAt: string }
 export interface IssueDetail { issue: Issue; events: IssueEvent[] }
-export interface AreaStats { areaId: string; areaName: string; open: number; resolved: number }
+export interface AreaStats { areaId: string; areaName: string; open: number; resolved: number; inProgress: number }
 export interface Dashboard { total: number; open: number; inProgress: number; resolved: number; areas: AreaStats[] }
 export interface ApiErrorBody { error: { code: string; message: string } }
+export const pageQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).max(100000).default(1),
+  pageSize: z.coerce.number().int().min(1).max(50).default(10),
+  search: z.string().trim().max(180).default(''),
+});
+export type PageQuery = z.infer<typeof pageQuerySchema>;
+export interface PageInfo { page: number; pageSize: number; total: number; totalPages: number }
 
 export const registerSchema = z.object({ name: z.string().trim().min(2).max(100), email: z.email().max(254).transform(s => s.toLowerCase()), password: z.string().min(10, 'Use at least 10 characters.').max(128) });
 export const saveUserSchema = z.object({
