@@ -2,7 +2,7 @@
 
 ## Scope and design
 
-Build the requested 20 page types in one Svelte application backed by a layered Bun/Hono API. Use a black-and-white visual system, custom Svelte/Tailwind components, restrained line icons, readable system typography, and compact tables. Avoid decorative dots, gradients, filler copy and purchased starter packs. Do not use React, Next.js, Express, Django, FastAPI, MongoDB, Supabase, Neon, Firebase, JWT, chart/UI kits, Leaflet or Socket.IO.
+Build the requested 20 page types in one Svelte application backed by a layered Bun/Hono API. Use a soft slate light theme with restrained blue accents, custom Svelte/Tailwind components, line icons, readable system typography, and compact tables. Avoid decorative dots, filler copy and purchased starter packs. Use shimmer only for loading skeletons, respecting reduced-motion preferences. Do not use React, Next.js, Express, Django, FastAPI, MongoDB, Supabase, Neon, Firebase, JWT, chart/UI kits, Leaflet or Socket.IO.
 
 Use database-backed opaque sessions, CSS bars for area comparisons, standard fetch with explicit refresh, and manual Render configuration. Schedules and issues remain separate. Resident reports are always labelled unverified; resolving a repair never produces a water-quality certification.
 

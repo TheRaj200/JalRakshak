@@ -27,3 +27,12 @@ The browser-created report is intentionally retained as synthetic local demo dat
 
 - Render deployment, hosted libSQL/Turso connectivity and the two deployed service origins. No remote DB credentials or Render resources were provided.
 - Email, photos, maps and push notifications are outside this implementation's scope.
+
+## Light theme revision — December 2, 2026
+
+- Removed the redundant workspace header, demo/date strip, community sidebar label and page footer.
+- Reviewed the redesigned login, overview and users page with the soft slate/blue theme.
+- Observed overview skeletons under temporary network throttling and the users-table loading skeleton. No artificial loading delay was added to the app.
+- Checked login and authenticated layouts at 390px. Fixed an absolutely positioned screen-reader table label escaping its scroll container; page width stays within the viewport.
+- Restored the default browser viewport after verification. No browser console errors were reported.
+- TypeScript/Svelte checks and production build passed for this UI revision. Backend code was unchanged; integration test results above are from the original implementation verification.

@@ -116,7 +116,7 @@ strong { font-weight: 600; }
 .table-toolbar { display: flex; gap: 12px; padding: 18px 24px; border-bottom: 1px solid #eee; }
 .search-field { flex: 1; max-width: 370px; }
 .table-toolbar select { min-width: 160px; }
-.table-scroll { overflow-x: auto; }
+.table-scroll { position: relative; overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; font-size: .875rem; text-align: left; }
 th { background: var(--surface-soft); color: var(--muted); font-size: .75rem; font-weight: 500; border-bottom: 1px solid var(--border-soft); padding: 13px 24px; white-space: nowrap; }
 td { padding: 18px 24px; border-bottom: 1px solid var(--border-soft); vertical-align: middle; }

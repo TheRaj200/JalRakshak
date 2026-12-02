@@ -62,7 +62,7 @@ Svelte pages / feature components
 
 - `apps/web/src/pages`: role-specific screens and administration pages.
 - `apps/web/src/features`: reusable authentication, issue and schedule forms/workflows.
-- `apps/web/src/lib`: API client, formatting, custom components and monochrome CSS/Tailwind.
+- `apps/web/src/lib`: API client, formatting, custom components, accessible loading skeletons and soft slate/blue CSS/Tailwind theme.
 - `apps/api/src/modules`: auth, areas, schedules, issues, dashboard and admin; layered by feature.
 - `apps/api/src/app.ts`: composition root, dependency injection, security headers, CORS, body limits and error responses.
 - `apps/api/src/db`: connection, versioned migrations, local seeds and initial-admin setup.
