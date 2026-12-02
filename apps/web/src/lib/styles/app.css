@@ -253,8 +253,7 @@ dialog::backdrop { background: #0005; }
 .password-input input { padding-right: 64px; }
 .password-input button { position: absolute; top: 5px; right: 7px; height: calc(100% - 10px); border: 0; background: transparent; padding: 0 7px; color: #526e87; font-size: .8125rem; font-weight: 550; border-radius: 5px; }
 .demo-accounts { font-size: .8125rem; color: var(--muted); text-align: center; }
-.demo-accounts summary { cursor: pointer; width: fit-content; margin: 0 auto; text-underline-offset: 3px; }
-.demo-accounts summary:hover { color: var(--accent); }
+.demo-accounts > p { margin: 0; }
 .demo-accounts > div { justify-content: center; }
 .startup { min-height: 100dvh; display: grid; place-items: center; padding: 24px; background: #eaf0f6; }
 .startup-card { width: min(100%, 430px); background: #fcfdff; border: 1px solid var(--border); border-radius: 20px; padding: 32px; }

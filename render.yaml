@@ -5,7 +5,7 @@ services:
     runtime: node
     plan: free
     buildCommand: bun install --frozen-lockfile
-    startCommand: bun run db:migrate && bun run start
+    startCommand: bun apps/api/src/db/migrate.ts && bun run start
     healthCheckPath: /api/v1/health
     envVars:
       - key: BUN_VERSION
