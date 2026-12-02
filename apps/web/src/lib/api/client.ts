@@ -1,5 +1,5 @@
 import type { Area, Schedule, Dashboard, User, Issue, IssueDetail, CreateIssueInput, UpdateIssueInput, CreateScheduleInput, ManagedUser, SaveUserInput, SaveAreaInput, Settings, QualityInput, QualityResult, AuditEntry } from '@jalrakshak/contracts';
-import type { PageInfo, PageQuery } from '@jalrakshak/contracts';
+import type { PageInfo, PageQuery, IssueListQuery } from '@jalrakshak/contracts';
 type ListOptions = Partial<PageQuery>;
 
 const base = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '');
@@ -33,13 +33,13 @@ export const api = {
   health: () => request<{ status: string }>('/health'),
   areas: () => request<{ areas: Area[] }>('/areas'),
   dashboard: (areaId?: string) => request<Dashboard>(`/dashboard${query({ areaId })}`),
-  schedules: (areaId?: string, options: ListOptions = {}, areaIds?: string[]) => request<{ schedules: Schedule[]; pagination: PageInfo }>(`/schedules${query({ areaId, ...options, areaIds: areaIds?.join(',') || (areaIds ? '__none__' : undefined) })}`),
+  schedules: (areaId?: string, options: ListOptions & { upcoming?: number } = {}, areaIds?: string[]) => request<{ schedules: Schedule[]; pagination: PageInfo }>(`/schedules${query({ areaId, ...options, areaIds: areaIds?.join(',') || (areaIds ? '__none__' : undefined) })}`),
   login: (email: string, password: string) => request<{ token: string; user: User }>('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }),
   register: (input: { name: string; email: string; password: string }) => request('/auth/register', { method: 'POST', body: JSON.stringify(input) }),
   community: () => request<Settings>('/community'),
   me: () => request<{ user: User }>('/auth/me'),
   logout: () => request<void>('/auth/logout', { method: 'POST' }),
-  issues: (areaId?: string, status?: string, options: ListOptions = {}) => request<{ issues: Issue[]; pagination: PageInfo }>(`/issues${query({ areaId, status, ...options })}`),
+  issues: (areaId?: string, status?: string, options: Partial<IssueListQuery> = {}) => request<{ issues: Issue[]; pagination: PageInfo }>(`/issues${query({ areaId, status, ...options })}`),
   detail: (id: string) => request<IssueDetail>(`/issues/${encodeURIComponent(id)}`),
   createIssue: (input: CreateIssueInput) => request<{ id: string; reference: string }>('/issues', { method: 'POST', body: JSON.stringify(input) }),
   updateIssue: (id: string, input: UpdateIssueInput) => request('/issues/' + encodeURIComponent(id), { method: 'PATCH', body: JSON.stringify(input) }),

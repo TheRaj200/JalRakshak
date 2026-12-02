@@ -9,6 +9,7 @@
   let communityName = settings.communityName; let supportEmail = settings.supportEmail; let allowRegistration = settings.allowRegistration;
   let error = ''; let busy = false;
   async function submit() {
+    if (busy) return;
     const parsed = settingsSchema.safeParse({ communityName, supportEmail, allowRegistration });
     if (!parsed.success) { error = parsed.error.issues[0]!.message; return; }
     busy = true; error = '';

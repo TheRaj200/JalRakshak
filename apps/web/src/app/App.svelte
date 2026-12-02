@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { setViewAccount, readViewState, writeViewState, clearViewState } from '../lib/viewState';
+  import ResidentHome from '../pages/ResidentHome.svelte';
   import { selectMenu } from '../lib/actions/selectMenu';
   import Notice from '../lib/components/Notice.svelte';
   import Notifications from '../lib/components/Notifications.svelte';
@@ -65,8 +67,8 @@
       const overview = ['home', 'overview', 'stats'].includes(currentPage);
       const [summary, recentIssues, nextSchedules] = await Promise.all([
         overview ? api.dashboard(area || undefined) : null,
-        overview && currentPage !== 'stats' ? api.issues(area || undefined, undefined, { pageSize: 4 }) : null,
-        overview && currentPage !== 'stats' ? api.schedules(area || undefined, { pageSize: 3 }, account.role === 'operator' ? account.areaIds : undefined) : null,
+        overview && currentPage !== 'stats' ? api.issues(area || undefined, undefined, { pageSize: 4, sort: account.role === 'resident' ? 'updated' : 'newest' }) : null,
+        overview && currentPage !== 'stats' ? api.schedules(area || undefined, { pageSize: 3, upcoming: 1 }, account.role === 'operator' ? account.areaIds : undefined) : null,
         metadata(forceMetadata),
       ]);
       if (requestId !== generation) return;
@@ -82,12 +84,14 @@
     } catch (e) { if (requestId === generation) error = errorMessage(e); }
     finally { if (requestId === generation) refreshing = false; }
   }
+  function restoreArea(account: User) { setViewAccount(account.id); const saved = readViewState<unknown>('selected-area', ''); selectedArea = typeof saved === 'string' && (account.role !== 'operator' || account.areaIds.includes(saved)) ? saved : ''; }
+  function changeArea() { writeViewState('selected-area', selectedArea); void refresh(); }
   async function refreshCurrentPage() { viewRevision++; await refresh(true); }
-  async function login(account: User) { user = account; selectedArea = ''; dataReady = false; navigate(landing(account)); await refresh(); }
+  async function login(account: User) { user = account; restoreArea(account); dataReady = false; navigate(landing(account)); await refresh(); }
   async function logout() {
     try { await api.logout(); clearSession(); } catch (e) { error = errorMessage(e); }
   }
-  function clearSession() { generation++; metadataAt = 0; notifications.set([]); setToken(null); user = null; issues = []; schedules = []; selectedArea = ''; dataReady = false; refreshing = false; navigate('/login'); }
+  function clearSession() { generation++; metadataAt = 0; notifications.set([]); clearViewState(); setToken(null); user = null; issues = []; schedules = []; selectedArea = ''; dataReady = false; refreshing = false; navigate('/login'); }
   function expired() { clearSession(); error = 'Your session has expired. Please sign in again.'; }
   async function reported(id: string, reference: string) { notify('Report submitted', `${reference} is awaiting operator review.`); navigate(`/resident/issues/${id}`); await refresh(); }
   onMount(() => {
@@ -97,7 +101,7 @@
       try {
         if (!hasSession()) { void api.community().then(value => settings = value).catch(e => error = errorMessage(e)); return; }
         if (hasSession()) {
-          user = (await api.me()).user;
+          user = (await api.me()).user; restoreArea(user);
           if (path === '/login' || parts[0] !== user.role) navigate(landing(user));
           await refresh();
         }
@@ -122,10 +126,11 @@
       <div class="sidebar-bottom"><div class="account"><span class="avatar">{user.name.split(' ').slice(0, 2).map(n => n[0]).join('')}</span><div><strong>{user.name}</strong><span class="capitalize">{user.role}</span></div><button class="icon-button" aria-label="Sign out" title="Sign out" on:click={logout}><Icon name="logout" size={18} /></button></div></div>
     <button class="icon-button mobile-signout" aria-label="Sign out" on:click={logout}><Icon name="logout" size={18} /></button></aside>
     <div class="main-shell">
-      <main id="main-content" tabindex="-1" class="main-content" class:main-content-focused={focusedPage}><div class="page-heading"><div><h1>{title}</h1><p>{detailId ? 'Resident report and repair timeline.' : isUserForm ? 'Account details and permissions.' : descriptions[page]}</p></div><div class="page-actions">{#if showAreaFilter}<label class="area-select"><Icon name="pin" size={16} /><span class="sr-only">Filter by area</span><select use:selectMenu={selectedArea} bind:value={selectedArea} on:change={() => refresh()}><option value="">{user.role === 'operator' ? 'Assigned areas' : 'All areas'}</option>{#each allowedAreas as area}<option value={area.id}>{area.name}</option>{/each}</select></label>{/if}{#if page !== 'report' && page !== 'settings' && !isUserForm}<button class="button secondary refresh-button" disabled={refreshing} on:click={refreshCurrentPage}><Icon name="refresh" spin={refreshing} size={16} /><span>{refreshing ? 'Updating…' : 'Refresh'}</span></button>{/if}{#if user.role === 'resident' && page === 'home'}<a class="button primary" href="#/resident/report"><Icon name="plus" size={16} />Report issue</a>{/if}</div></div>
+      <main id="main-content" tabindex="-1" class="main-content" class:main-content-focused={focusedPage}><div class="page-heading"><div><h1>{title}</h1><p>{detailId ? 'Resident report and repair timeline.' : isUserForm ? 'Account details and permissions.' : descriptions[page]}</p></div><div class="page-actions">{#if showAreaFilter}<label class="area-select"><Icon name="pin" size={16} /><span class="sr-only">Filter by area</span><select use:selectMenu={selectedArea} bind:value={selectedArea} on:change={changeArea}><option value="">{user.role === 'operator' ? 'Assigned areas' : 'All areas'}</option>{#each allowedAreas as area}<option value={area.id}>{area.name}</option>{/each}</select></label>{/if}{#if page !== 'report' && page !== 'settings' && !isUserForm}<button class="button secondary refresh-button" disabled={refreshing} on:click={refreshCurrentPage}><Icon name="refresh" spin={refreshing} size={16} /><span>{refreshing ? 'Updating…' : 'Refresh'}</span></button>{/if}{#if user.role === 'resident' && page === 'home'}<a class="button primary" href="#/resident/report"><Icon name="plus" size={16} />Report issue</a>{/if}</div></div>
       {#if error}<Notice onclose={() => error = ''}>{error}</Notice>{/if}
       {#if !validPage}<section class="panel empty-state"><h2>Page not found</h2><a class="text-button" href={`#${landing(user)}`}>Return to your dashboard</a></section>
       {:else if refreshing && !dataReady}<Skeleton variant={['home', 'overview', 'stats'].includes(page) ? 'overview' : page === 'report' || isUserForm ? 'form' : 'table'} label="Loading page data" />
+      {:else if page === 'home' && user.role === 'resident'}<ResidentHome {dashboard} {issues} {schedules} {user} areaName={areas.find(a => a.id === selectedArea)?.name ?? ''} busy={refreshing} />
       {:else if ['home', 'overview', 'stats'].includes(page)}<OverviewPage {dashboard} {issues} {schedules} {user} statsOnly={page === 'stats'} />
       {:else if page === 'schedules'}<SchedulesPage areaId={selectedArea} refreshKey={viewRevision} areas={allowedAreas} {user} onupdated={() => refresh()} />
       {:else if page === 'report'}<section class="panel form-panel"><div class="panel-heading"><h2>Report a water issue</h2></div><div class="panel-padding"><ReportForm {areas} initialArea={selectedArea} ondone={reported} /></div></section>

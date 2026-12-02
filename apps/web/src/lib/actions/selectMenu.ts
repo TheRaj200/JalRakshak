@@ -9,6 +9,9 @@ export function selectMenu(select: HTMLSelectElement, _value: unknown) {
   const originalTabIndex = select.getAttribute('tabindex');
   const originalAriaHidden = select.getAttribute('aria-hidden');
   const trigger = document.createElement('button');
+  const valueLabel = document.createElement('span');
+  valueLabel.className = 'select-trigger-value';
+  trigger.append(valueLabel);
   const menu = document.createElement('div');
   const validation = document.createElement('span');
   validation.id = `${id}-error`;
@@ -59,7 +62,7 @@ export function selectMenu(select: HTMLSelectElement, _value: unknown) {
   }
   function sync() {
     if (!select.isConnected) return;
-    trigger.textContent = select.options[select.selectedIndex]?.textContent || 'Choose an option';
+    valueLabel.textContent = select.options[select.selectedIndex]?.textContent || 'Choose an option';
     trigger.disabled = select.disabled;
     trigger.setAttribute('aria-label', label());
     trigger.setAttribute('aria-required', String(select.required));

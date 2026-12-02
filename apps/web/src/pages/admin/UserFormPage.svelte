@@ -12,6 +12,7 @@
   let name = ''; let email = ''; let role: Role = 'resident'; let areaIds: string[] = []; let password = ''; let active = true; let error = ''; let busy = false; let loading = !!id;
   onMount(async () => { if (!id) return; try { const user = (await api.user(id)).user; if (!user) throw new Error('User not found.'); ({ name, email, role, areaIds, active } = user); } catch (e) { error = errorMessage(e); } finally { loading = false; } });
   async function submit() {
+    if (busy) return;
     const parsed = saveUserSchema.safeParse({ name, email, role, areaIds, active, ...(password ? { password } : {}) });
     if (!parsed.success) { error = parsed.error.issues[0]!.message; return; }
     busy = true; error = '';

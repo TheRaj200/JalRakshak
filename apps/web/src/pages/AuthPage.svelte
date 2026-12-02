@@ -9,6 +9,7 @@
   export let registrationAllowed = true;
   let register = false; let name = ''; let email = ''; let password = ''; let error = ''; let message = ''; let busy = false;
   async function submit() {
+    if (busy) return;
     const parsed = registerSchema.safeParse({ name, email, password });
     if (!parsed.success) { error = parsed.error.issues[0]!.message; return; }
     busy = true; error = '';

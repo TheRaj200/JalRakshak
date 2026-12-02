@@ -8,8 +8,10 @@
   import { errorMessage, todayIST } from '../../lib/format';
   export let areas: Area[];
   export let ondone: () => void;
+  export let oncancel: () => void = () => {};
+  export let busy = false;
   export let existing: Schedule | null = null;
-  let areaId = existing?.areaId ?? areas[0]?.id ?? ''; let date = existing?.date ?? todayIST(); let startTime = existing?.startTime ?? '06:00'; let endTime = existing?.endTime ?? '08:00'; let note = existing?.note ?? ''; let error = ''; let busy = false;
+  let areaId = existing?.areaId ?? areas[0]?.id ?? ''; let date = existing?.date ?? todayIST(); let startTime = existing?.startTime ?? '06:00'; let endTime = existing?.endTime ?? '08:00'; let note = existing?.note ?? ''; let error = '';
   async function submit() {
     if (busy) return;
     const parsed = createScheduleSchema.safeParse({ areaId, date, startTime, endTime, note });
@@ -25,5 +27,5 @@
   <div class="form-grid"><label>Start time (IST)<input type="time" bind:value={startTime} required /></label><label>End time (IST)<input type="time" bind:value={endTime} required /></label></div>
   <label>Supply notice<textarea rows="3" bind:value={note} maxlength="500" placeholder="Optional notice for residents"></textarea></label>
   <p class="helper">Times are in India Standard Time. Publishing the same area, date and start time updates that supply window.</p>
-  <button class="button primary full" disabled={busy || !areaId}><Icon name={busy ? 'loader' : 'save'} spin={busy} size={16} />{busy ? 'Saving…' : existing ? 'Save changes' : 'Publish schedule'}</button>
+  <div class="dialog-actions"><button type="button" class="button secondary" disabled={busy} on:click={oncancel}>Cancel</button><button class="button primary" disabled={busy || !areaId}><Icon name={busy ? 'loader' : 'save'} spin={busy} size={16} />{busy ? 'Saving…' : existing ? 'Save changes' : 'Publish schedule'}</button></div>
 </form>

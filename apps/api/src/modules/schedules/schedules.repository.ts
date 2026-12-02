@@ -4,9 +4,10 @@ import { pagedQuery } from '../../lib/pagination';
 
 export function schedulesRepository(db: Database) {
   return {
-    async list(query: PageQuery, areaId?: string, areaIds?: string[]) {
+    async list(query: PageQuery, areaId?: string, areaIds?: string[], upcoming = false) {
       const args = areaId ? [areaId] : [];
       let where = `s.date >= date('now', '+5 hours', '+30 minutes') ${areaId ? 'AND s.area_id = ?' : ''}`;
+      if (upcoming) where += ` AND (s.date > date('now', '+5 hours', '+30 minutes') OR s.end_time > strftime('%H:%M', 'now', '+5 hours', '+30 minutes'))`;
       if (areaIds) { where += ` AND s.area_id IN (${areaIds.map(() => '?').join(',') || "''"})`; args.push(...areaIds); }
       const from = `FROM supply_schedules s JOIN areas a ON a.id = s.area_id WHERE ${where}`;
       const result = await pagedQuery(db, { sql: `SELECT s.*, a.name AS area_name ${from} ORDER BY s.date, s.start_time, a.name, s.id`, args }, { sql: `SELECT COUNT(*) AS total ${from}`, args }, query);

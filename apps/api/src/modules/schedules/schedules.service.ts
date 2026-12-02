@@ -5,7 +5,7 @@ import { assertAreaAccess } from '../../lib/access';
 import { AppError } from '../../lib/errors';
 export function schedulesService(repo: ReturnType<typeof schedulesRepository>, areas: ReturnType<typeof areasRepository>) {
   return {
-    list: (query: PageQuery, areaId?: string, areaIds?: string[]) => repo.list(query, areaId, areaIds),
+    list: (query: PageQuery, areaId?: string, areaIds?: string[], upcoming = false) => repo.list(query, areaId, areaIds, upcoming),
     async publish(user: User, input: CreateScheduleInput, id?: string) {
       assertAreaAccess(user, input.areaId);
       if (!(await areas.exists(input.areaId))) throw new AppError(404, 'AREA_NOT_FOUND', 'Area not found.');

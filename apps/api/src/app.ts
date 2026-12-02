@@ -50,7 +50,7 @@ export function createApp(db: Database, env: Env) {
     if (error instanceof AppError) return c.json({ error: { code: error.code, message: error.message } }, error.status);
     if (error instanceof ZodError) return c.json({ error: { code: 'VALIDATION_ERROR', message: error.issues.map(i => i.message).join(' ') } }, 400);
     if (error instanceof SyntaxError || error instanceof HTTPException && error.status === 400) return c.json({ error: { code: 'INVALID_JSON', message: 'Send a valid JSON request body.' } }, 400);
-    if (error instanceof LibsqlError && error.code === 'SQLITE_CONSTRAINT') return c.json({ error: { code: 'DATA_CONFLICT', message: 'This change conflicts with an existing record. Check the values and try again.' } }, 409);
+    if (error instanceof LibsqlError && error.code.startsWith('SQLITE_CONSTRAINT')) return c.json({ error: { code: 'DATA_CONFLICT', message: 'This change conflicts with an existing record. Check the values and try again.' } }, 409);
     console.error('API request failed:', error instanceof Error ? error.name : 'Unknown error');
     return c.json({ error: { code: 'INTERNAL_ERROR', message: 'Something went wrong. Please try again.' } }, 500);
   });

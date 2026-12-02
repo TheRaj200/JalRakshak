@@ -9,9 +9,12 @@ export type IssueType = typeof issueTypes[number];
 export const typeLabels: Record<IssueType, string> = { leak: 'Water leak', low_pressure: 'Low pressure', missed_supply: 'Missed supply' };
 export const statusLabels: Record<IssueStatus, string> = { reported: 'Reported', acknowledged: 'Acknowledged', assigned: 'Assigned', in_progress: 'In progress', resolved: 'Resolved' };
 
-export const loginSchema = z.object({ email: z.email().max(254).transform(s => s.toLowerCase()), password: z.string().min(1).max(128) });
+const emailSchema = z.string().trim().max(254).pipe(z.email()).transform(s => s.toLowerCase());
+const passwordSchema = z.string().min(10, 'Use at least 10 characters.').max(128).refine(v => v.trim().length > 0, 'Password cannot contain only spaces.');
+const idSchema = z.string().trim().min(1, 'Choose a valid option.').max(80);
+export const loginSchema = z.object({ email: emailSchema, password: z.string().min(1).max(128) });
 export const createIssueSchema = z.object({
-  areaId: z.string().min(1).max(80),
+  areaId: idSchema,
   type: z.enum(issueTypes),
   location: z.string().trim().min(3, 'Add a nearby landmark.').max(180),
   description: z.string().trim().min(10, 'Please add at least 10 characters.').max(2000),
@@ -19,10 +22,10 @@ export const createIssueSchema = z.object({
 export const updateIssueSchema = z.object({
   status: z.enum(issueStatuses),
   note: z.string().trim().min(3, 'Add a short progress note.').max(1000),
-  assigneeId: z.string().min(1).max(80).optional(),
+  assigneeId: idSchema.optional(),
 });
 export const createScheduleSchema = z.object({
-  areaId: z.string().min(1).max(80),
+  areaId: idSchema,
   date: z.iso.date(),
   startTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
   endTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
@@ -51,20 +54,27 @@ export const pageQuerySchema = z.object({
   search: z.string().trim().max(180).default(''),
 });
 export type PageQuery = z.infer<typeof pageQuerySchema>;
+export const issueListQuerySchema = pageQuerySchema.extend({
+  areaId: z.string().max(80).optional(),
+  status: z.enum(issueStatuses).optional(),
+  queue: z.enum(['all', 'open', 'unassigned']).default('all'),
+  sort: z.enum(['newest', 'oldest', 'updated']).default('newest'),
+});
+export type IssueListQuery = z.infer<typeof issueListQuerySchema>;
 export interface PageInfo { page: number; pageSize: number; total: number; totalPages: number }
 
-export const registerSchema = z.object({ name: z.string().trim().min(2).max(100), email: z.email().max(254).transform(s => s.toLowerCase()), password: z.string().min(10, 'Use at least 10 characters.').max(128) });
+export const registerSchema = z.object({ name: z.string().trim().min(2).max(100), email: emailSchema, password: passwordSchema });
 export const saveUserSchema = z.object({
-  name: z.string().trim().min(2).max(100), email: z.email().max(254).transform(s => s.toLowerCase()),
-  role: z.enum(roles), areaIds: z.array(z.string().min(1).max(80)).max(100).default([]),
-  password: z.string().min(10, 'Use at least 10 characters.').max(128).optional(), active: z.boolean().default(true),
+  name: z.string().trim().min(2).max(100), email: emailSchema,
+  role: z.enum(roles), areaIds: z.array(idSchema).max(100).default([]),
+  password: passwordSchema.optional(), active: z.boolean().default(true),
 });
-export const saveAreaSchema = z.object({ name: z.string().trim().min(2).max(100), ward: z.string().trim().min(1).max(60) });
+export const saveAreaSchema = z.object({ name: z.string().trim().min(2).max(100), ward: z.string().trim().min(1, 'Enter a ward.').max(60) });
 export const settingsSchema = z.object({ communityName: z.string().trim().min(2).max(100), supportEmail: z.union([z.email().max(254), z.literal('')]), allowRegistration: z.boolean() });
 export const qualitySchema = z.object({
-  areaId: z.string().min(1).max(80), sampleDate: z.iso.date(), labName: z.string().trim().min(2).max(180),
+  areaId: idSchema, sampleDate: z.iso.date(), labName: z.string().trim().min(2).max(180),
   reportReference: z.string().trim().min(2).max(180), finding: z.string().trim().min(10).max(2000),
-  evidenceUrl: z.url().max(1000).refine(v => new URL(v).protocol === 'https:', 'Use an HTTPS evidence link.'),
+  evidenceUrl: z.string().trim().max(1000).pipe(z.url()).refine(v => new URL(v).protocol === 'https:', 'Use an HTTPS evidence link.'),
 });
 export type SaveUserInput = z.infer<typeof saveUserSchema>;
 export type SaveAreaInput = z.infer<typeof saveAreaSchema>;
